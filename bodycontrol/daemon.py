@@ -171,7 +171,9 @@ async def run_daemon(db: str, address: str | None, drain_every_min: float = 15.0
     while not stop.is_set():
         dev = await find_whoop(timeout=15.0, address=address)
         if dev is None:
-            await asyncio.wait([asyncio.create_task(stop.wait())], timeout=backoff)
+            w = asyncio.create_task(stop.wait())
+            await asyncio.wait([w], timeout=backoff)
+            w.cancel()
             backoff = min(backoff * 2, 120.0)
             continue
         backoff = 5.0
@@ -190,12 +192,12 @@ async def run_daemon(db: str, address: str | None, drain_every_min: float = 15.0
                 next_batt = time.time() + battery_every_min * 60
                 next_report = time.time() + 600
                 batt_fail = 0
+                # One waiter per event for the whole link, reused every turn and cancelled at the end.
+                # A new pair each turn would leave the pending one alive: +2 tasks every 5 s.
+                waiters = [asyncio.create_task(stop.wait()), asyncio.create_task(gone.wait())]
                 try:
                     while not stop.is_set() and not gone.is_set():
-                        await asyncio.wait(
-                            [asyncio.create_task(stop.wait()), asyncio.create_task(gone.wait())],
-                            timeout=5.0, return_when=asyncio.FIRST_COMPLETED,
-                        )
+                        await asyncio.wait(waiters, timeout=5.0, return_when=asyncio.FIRST_COMPLETED)
                         store.commit()
                         now = time.time()
                         if now >= next_batt:
@@ -212,6 +214,8 @@ async def run_daemon(db: str, address: str | None, drain_every_min: float = 15.0
                             next_report = now + 600
                             _log(f"frames {s.n['frames']}, IMU buffers {s.n['imu']}, history {s.n['hist']}")
                 finally:
+                    for w in waiters:
+                        w.cancel()
                     if imu and not gone.is_set():
                         try:
                             await s.imu(False)

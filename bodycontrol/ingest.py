@@ -44,8 +44,10 @@ def main() -> int:
                 known[table] = cols
             ph = ", ".join("?" for _ in cols)
             names = ", ".join(f'"{c}"' for c in cols)
+            # "replace": the row changes in place on the client (hist_count): keep the newest value.
+            verb = "INSERT OR REPLACE" if msg.get("replace") else "INSERT OR IGNORE"
             cur = conn.execute(
-                f'INSERT OR IGNORE INTO "{table}" (origin, local_id, {names}) VALUES (?, ?, {ph})',
+                f'{verb} INTO "{table}" (origin, local_id, {names}) VALUES (?, ?, {ph})',
                 [origin, local_id] + [row[c] for c in cols],
             )
             n += 1

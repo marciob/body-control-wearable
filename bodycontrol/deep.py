@@ -55,6 +55,10 @@ def flag_frame(name: str, value: int, seq: int) -> bytes:
     return fr.build_command(SET_FF_VALUE, seq=seq, payload=b"\x01" + flag_body(name, value))
 
 
+# Seconds to wait for the reply to one flag before going to the next.
+REPLY_TIMEOUT_S = 5.0
+
+
 def _log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
@@ -66,6 +70,12 @@ async def run_enable(address: str | None) -> int:
         return 1
     results: dict[int, int] = {}
     seen: list[tuple[int, int, int]] = []
+    # Index of the flag whose reply we wait for; None between flags.
+    # The reply carries the strap's own counter, not our seq, so it cannot be matched by seq.
+    # We write one flag at a time and give each reply to the flag in flight. A reply that
+    # comes when no flag is in flight (late, after its timeout) is dropped, not given to the next flag.
+    current: list[int | None] = [None]
+    stray = [0]
     names = {0: "FAILURE", 1: "SUCCESS", 2: "PENDING", 3: "UNSUPPORTED"}
     reasm: dict[str, fr.Reassembler] = {}
 
@@ -77,9 +87,11 @@ async def run_enable(address: str | None) -> int:
                 if len(raw) > 12:
                     seen.append((raw[9], raw[10], raw[12]))
                 if raw[10] == SET_FF_VALUE and len(raw) > 12:
-                    # frame[9] is the strap's own response counter, not our seq.
-                    # Replies arrive in write order, so match them by position.
-                    results[len(results)] = raw[12]
+                    i = current[0]
+                    if i is not None and i not in results:
+                        results[i] = raw[12]
+                    else:
+                        stray[0] += 1
 
     async with BleakClient(dev, timeout=20.0) as client:
         _log(f"connected to {dev.name!r}")
@@ -90,17 +102,19 @@ async def run_enable(address: str | None) -> int:
         await asyncio.sleep(1.0)
         first_seq = 40
         for i, (name, value) in enumerate(ENABLE_SEQUENCE):
+            current[0] = i
             await client.write_gatt_char(uuids.WHOOP5_CMD_WRITE, flag_frame(name, value, first_seq + i), response=True)
-            await asyncio.sleep(0.25)
-        deadline = time.time() + 15
-        while time.time() < deadline and len(results) < len(ENABLE_SEQUENCE):
-            await asyncio.sleep(0.5)
-        _log(f"{len(seen)} command responses seen")
+            deadline = time.time() + REPLY_TIMEOUT_S
+            while i not in results and time.time() < deadline:
+                await asyncio.sleep(0.25)
+            current[0] = None
+        _log(f"{len(seen)} command responses seen" + (f", {stray[0]} late or extra flag replies dropped" if stray[0] else ""))
 
     ok = 0
     for i, (name, value) in enumerate(ENABLE_SEQUENCE):
         r = results.get(i)
         ok += r == 1
-        _log(f"{name:32s} = '{chr(value)}'  -> {names.get(r, 'no reply') if r is not None else 'no reply'}")
+        text = "no reply" if r is None else names.get(r, f"code {r}")
+        _log(f"{name:32s} = '{chr(value)}'  -> {text}")
     _log(f"{ok}/{len(ENABLE_SEQUENCE)} flags acknowledged SUCCESS")
     return 0 if ok == len(ENABLE_SEQUENCE) else 2
