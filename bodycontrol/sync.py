@@ -85,15 +85,16 @@ async def run_sync(db: str, address: str | None, idle_s: float = 30.0, max_min: 
         await client.write_gatt_char(uuids.WHOOP5_CMD_WRITE, fr.CLIENT_HELLO, response=True)
         await asyncio.sleep(1.0)
 
-        # Write the R22 deep-stream flags before every drain, as the official app
+        # Write the R22 feature flags before every drain, as the official app
         # and OpenStrap edge do: the flags must land before SEND_HISTORICAL_DATA.
+        # They do not start v20/v21: those need the raw-data stream (imu.py).
         if deep:
             from .deep import ENABLE_SEQUENCE, flag_frame
 
             for i, (name, value) in enumerate(ENABLE_SEQUENCE):
                 await client.write_gatt_char(uuids.WHOOP5_CMD_WRITE, flag_frame(name, value, 100 + i), response=True)
                 await asyncio.sleep(0.05)
-            _log(f"wrote {len(ENABLE_SEQUENCE)} deep-stream flags")
+            _log(f"wrote {len(ENABLE_SEQUENCE)} R22 feature flags")
         seq = 10
         await client.write_gatt_char(
             uuids.WHOOP5_CMD_WRITE, fr.build_command(fr.Command.SEND_HISTORICAL_DATA, seq=seq, payload=b"\x00"), response=True

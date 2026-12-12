@@ -230,7 +230,7 @@ def main(argv: list[str] | None = None) -> int:
     sy.add_argument("--db", default=DEFAULT_DB)
     sy.add_argument("--idle", type=float, default=30.0)
     sy.add_argument("--max-minutes", type=float, default=30.0)
-    sy.add_argument("--no-deep", action="store_true", help="do not write the R22 deep-stream flags before the drain")
+    sy.add_argument("--no-deep", action="store_true", help="do not write the R22 feature flags before the drain")
     sy.set_defaults(fn=cmd_sync)
 
     pu = sub.add_parser("push", help="copy new local rows to your server over SSH")
@@ -248,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
     ar.add_argument("--keep-days", type=float, default=0.0, help="0 = delete each frame once S3 confirms the upload")
     ar.set_defaults(fn=cmd_archive)
 
-    en = sub.add_parser("enable-deep", help="write the 16 R22 feature flags that unlock the deep streams")
+    en = sub.add_parser("enable-deep", help="write the 16 R22 feature flags (v20/v21 also need the raw-data stream: daemon --imu)")
     en.add_argument("--address")
     en.set_defaults(fn=cmd_enable)
 
@@ -265,7 +265,7 @@ def main(argv: list[str] | None = None) -> int:
     dm.add_argument("--drain-every", type=float, default=15.0, help="minutes between history drains (default 15)")
     dm.add_argument("--battery-every", type=float, default=15.0, help="minutes between battery reads")
     dm.add_argument("--imu", action="store_true",
-                    help="also stream the live IMU; it duplicates history v21 and costs battery")
+                    help="start the raw-data stream; the strap writes history v20 (raw PPG) and v21 (IMU) only while it is on; about doubles the battery drain")
     dm.set_defaults(fn=cmd_daemon)
 
     ni = sub.add_parser("night", help="one line per night: sleep window, RHR (median HR) and HRV (RMSSD)")

@@ -3,8 +3,10 @@
 Hardware-verified sequence (NOOP docs/RAW_DATA_CAPTURE.md):
   start: START_RAW_DATA (81) [0x01], then TOGGLE_IMU_MODE (106) [0x01, 0x01]
   stop:  STOP_RAW_DATA (82) [0x01], then TOGGLE_IMU_MODE (106) [0x01, 0x00]
-Without the R22 flags the strap does not store this stream. With them (deep.py) it stores
-the same buffers as history v21, so the daemon does not stream it by default.
+The strap writes history v20 (raw PPG) and v21 (IMU) only while this stream is on. The
+R22 flags (deep.py) alone do not start them. Each live buffer is the same as its history
+v21 record. On a test strap, v20/v21 first came in the first session with the stream and
+stopped in the first session without it.
 Revision 1 of START_RAW_DATA defaults to a full day, so the stop is sent
 in a finally block, and `bodycontrol imu --stop` sends it on its own.
 

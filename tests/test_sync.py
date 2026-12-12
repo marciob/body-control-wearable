@@ -89,7 +89,7 @@ def test_sync_full_drain(tmp_path, monkeypatch, capsys, fast_asyncio):
     assert "   strap: batt ok\n" in out
     assert out.count("strap:") == 1
     assert re.search(r"\] connected to 'WHOOP 4C0'; session 1\n", out)
-    assert "] wrote 16 deep-stream flags\n" in out
+    assert "] wrote 16 R22 feature flags\n" in out
     assert "] history requested\n" in out
     assert out.rstrip().endswith(
         "done. frames 9 (bad crc 1), history records 3, decoded v18 1, chunks acked 1, versions {18: 1, 26: 2}"
@@ -100,7 +100,7 @@ def test_sync_no_deep_skips_flags(tmp_path, monkeypatch, capsys, fast_asyncio):
     rc, (c,), _ = _run(monkeypatch, str(tmp_path / "s.sqlite"), on_write=strap(), deep=False)
     assert rc == 0
     assert [write_cmd(w) for w in c.cmd_writes] == [145, 145, 22, 23]
-    assert "deep-stream flags" not in capsys.readouterr().out
+    assert "R22 feature flags" not in capsys.readouterr().out
 
 
 def test_sync_progress_line_every_10_chunks_and_ack_seq_counts_up(tmp_path, monkeypatch, capsys, fast_asyncio):

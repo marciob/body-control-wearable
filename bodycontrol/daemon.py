@@ -1,9 +1,11 @@
 """Always-connected collector for WHOOP 5.0.
 
 While the strap is in range it keeps one BLE link open and:
-  - with `imu=True` only, streams the live 100 Hz six-axis IMU. Off by default: with the
-    R22 flags set, the strap stores the same data as history v21 (byte for byte, except
-    the type byte), and the live stream about doubled the battery drain,
+  - with `imu=True` only, starts the raw-data stream (live 100 Hz six-axis IMU). Off by
+    default, because the stream about doubled the battery drain. The strap writes history
+    v20 (raw PPG) and v21 (IMU) only while this stream is on: with `imu=False` the history
+    holds v18 and v26 only. Each live buffer is the same as its history v21 record (byte
+    for byte, except the type byte), so the history is enough when the stream is on,
   - drains the strap's history every `drain_every_min` (flags first, acked chunks);
     a drain that hits its time cap is followed by another at once, until the strap
     reports the history complete,

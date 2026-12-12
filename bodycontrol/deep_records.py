@@ -1,6 +1,6 @@
 """Decoders for the WHOOP 5.0 deep historical records (type 47 versions 20, 21, 26).
 
-The strap sends them only after the R22 feature flags are set (see deep.py).
+v20 and v21 come only while the raw-data stream is on (imu.py); v26 comes without it.
 Layouts follow the OpenStrap protocol notes (gen5 records) and
 NOOP docs/PROTOCOL_SENSORS.md. Offsets below are INNER offsets: inner[i] == frame[i + 8].
 

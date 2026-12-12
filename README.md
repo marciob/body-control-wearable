@@ -57,7 +57,7 @@ Only two commands send data to other computers, and only when you configure them
 | `probe` | Bond test: send CLIENT_HELLO and list the vendor frames. Reads no history. |
 | `sync` | Download the strap's history one time. The strap deletes each part after the download. |
 | `daemon` | Stay connected. Download the history every 15 min and log the battery. |
-| `enable-deep` | Write 16 feature flags to the strap. Then the strap also records extra data (see below). |
+| `enable-deep` | Write 16 feature flags to the strap, as the WHOOP app does (see below). |
 | `imu` | Record the 100 Hz six-axis motion sensor for a fixed time. |
 | `night` | One line per night: sleep window, RHR (median HR) and HRV (RMSSD). |
 | `zones` | Minutes per heart-rate zone per day. |
@@ -155,14 +155,18 @@ the stored history (HR, R-R, motion and skin temperature, one record per second)
 
 ## Extra data (`enable-deep`)
 
-By default the strap records only a basic record (version 18). The WHOOP app writes 16 feature
-flags to the strap on each connection. Most of their names start with `enable_r22_`, so this
-project calls them the "R22 flags". With these flags set, the strap also records more detailed
-data, for example the raw optical sensor samples and the motion sensor.
+The WHOOP app writes 16 feature flags to the strap on each connection. Most of their names
+start with `enable_r22_`, so this project calls them the "R22 flags".
 
 `enable-deep` writes the same 16 flags, with values from captures of the WHOOP app. `sync` also
 writes them before each download, unless you add `--no-deep`. The strap keeps the flags: they
 are persistent. The full effect of each flag is not known.
+
+The flags alone do not give the raw optical samples (version 20) or the 100 Hz motion sensor
+(version 21). The strap records those two only while the raw-data stream is on:
+`daemon --imu`, or `imu` for a fixed time. Without the stream, the history holds versions 18
+and 26 (short optical windows). The stream costs battery: on one strap, about 14 % a day with
+it and 6 to 9 % a day without it. Versions 20 and 21 are 96 % of the downloaded bytes.
 
 ## Known issue: the strap stops recording while you wear it
 

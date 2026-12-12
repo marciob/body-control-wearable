@@ -1,7 +1,10 @@
-"""Enable the WHOOP 5.0 deep data streams ("R22" feature flags).
+"""Write the WHOOP 5.0 "R22" feature flags.
 
 The official app writes these 16 persistent feature flags on every connect.
-Until they are set, the strap emits only the basic v18 record. Each flag is one
+The flags alone do NOT give the deep records v20 (raw PPG) and v21 (IMU): the strap
+writes those only while the raw-data stream of imu.py is on. With the flags set and no
+stream, the history holds v18 and v26. Whether v26 needs the flags is not known: the
+flags were set before the first v26 arrived and the strap keeps them. Each flag is one
 SET_FF_VALUE (cmd 0x78) command: payload 0x01 + flag name NUL-padded to 32 bytes
 + one ASCII value byte + 7 zero bytes. Write with response, about 80 ms apart,
 with the strap on the wrist. Sequence from NOOP Whoop5Config.swift, validated
